@@ -1,0 +1,19 @@
+{
+  "name": "Text_Editor",
+  "short_name": "PinkEditor",
+  "description": "Baby-pink rich text editor with scattered bows, custom fonts, colors, and alignment.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFD6E7",
+  "theme_color": "#FFD6E7",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

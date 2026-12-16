@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#FFD6E7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Python Text Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Caladea:ital,wght@0,400;0,700;1,400;1,700&family=Carlito:ital,wght@0,400;0,700;1,400;1,700&family=Comic+Neue:ital,wght@0,400;0,700;1,400;1,700&family=Dancing+Script:wght@500;700&family=Fira+Code:wght@400;700&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --baby-pink: #FFD6E7;
+      --bow-fill: #F8A5C2;
+      --bow-outline: #D46A92;
+      --dark-pink: #C2185B;
+      --dark-pink-hover: #AD1457;
+      --menu-bg: #FFF0F5;
+      --select-bg: #F48FB1;
+      --text-color: #3B1224;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--baby-pink);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top bar matching Tkinter white toolbar */
+    #topbar {
+      background: #FFFFFF;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      min-height: 30px;
+      padding: 0;
+      z-index: 20;
+      border-bottom: 1px solid #F3C6D8;
+      flex-shrink: 0;
+    }
+
+    .dropdown-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    #file-btn {
+      background: var(--dark-pink);
+      color: #FFFFFF;
+      border: none;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 5px 14px;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    #file-btn:hover,
+    #file-btn.open {
+      background: var(--dark-pink-hover);
+    }
+
+    .popup-menu {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      min-width: 155px;
+      max-height: 65vh;
+      overflow-y: auto;
+      background: var(--menu-bg);
+      border: 1px solid var(--bow-outline);
+      box-shadow: 0 4px 12px rgba(59, 18, 36, 0.16);
+      padding: 3px 0;
+      z-index: 100;
+    }
+
+    .popup-menu.open {
+      display: block;
+    }
+
+    .menu-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--dark-pink-hover);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 13px;
+      padding: 6px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .menu-item:hover,
+    .menu-item:active {
+      background: #F8BBD0;
+      color: #880E4F;
+    }
+
+    .menu-sep {
+      height: 1px;
+      background: #E8B4C8;
+      margin: 4px 6px;
+    }
+
+    /* Styled Comboboxes matching Pink.TCombobox */
+    .pink-select-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      margin: 3px 4px;
+      background: var(--menu-bg);
+      border: 1px solid var(--bow-outline);
+      height: 23px;
+    }
+
+    .pink-select-wrap.font-wrap {
+      margin-left: 8px;
+    }
+
+    .pink-select-wrap.size-wrap {
+      margin-left: 0;
+      margin-right: 6px;
+    }
+
+    .pink-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--menu-bg);
+      color: var(--text-color);
+      border: none;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 12px;
+      padding: 0 22px 0 6px;
+      height: 100%;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    #font-select {
+      width: 132px;
+    }
+
+    #size-select {
+      width: 52px;
+    }
+
+    .pink-select-arrow {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      background: var(--dark-pink);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      pointer-events: none;
+    }
+
+    /* Style & Alignment Buttons */
+    .tool-btn {
+      background: var(--menu-bg);
+      color: var(--dark-pink-hover);
+      border: none;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 12px;
+      height: 23px;
+      min-width: 24px;
+      padding: 0 6px;
+      margin: 3px 2px;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+    }
+
+    .tool-btn:hover {
+      background: #F8BBD0;
+    }
+
+    .tool-btn.active {
+      background: var(--dark-pink);
+      color: #FFFFFF;
+    }
+
+    #bold-btn {
+      font-weight: 700;
+    }
+
+    #italic-btn {
+      font-style: italic;
+    }
+
+    #underline-btn {
+      text-decoration: underline;
+      margin-right: 6px;
+    }
+
+    #align-left-btn {
+      margin-left: 6px;
+      font-weight: 700;
+    }
+
+    #align-center-btn,
+    #align-right-btn {
+      font-weight: 700;
+    }
+
+    /* Color picker button + swatch */
+    #color-btn-wrap {
+      display: inline-flex;
+      align-items: center;
+      background: var(--menu-bg);
+      height: 23px;
+      margin: 3px 2px;
+      padding-left: 6px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    #color-btn-wrap:hover {
+      background: #F8BBD0;
+    }
+
+    #color-swatch {
+      width: 12px;
+      height: 12px;
+      background: var(--text-color);
+      display: inline-block;
+      margin-right: 2px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+    }
+
+    #color-btn {
+      background: transparent;
+      border: none;
+      color: var(--dark-pink-hover);
+      font-family: "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 6px;
+      height: 100%;
+      cursor: pointer;
+      outline: none;
+    }
+
+    /* Scrollable Editor Viewport */
+    #editor-scroll {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      background: var(--baby-pink);
+      /* Custom Red I-Beam Cursor matching create_red_ibeam_cursor() */
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath fill='%23EB0000' d='M11 5h4v1h2V5h4v1h-4v20h4v1h-4v-1h-2v1h-4v-1h4V6h-4z'/%3E%3C/svg%3E") 16 16, text;
+    }
+
+    /* Pink Scrollbar matching Pink.Vertical.TScrollbar */
+    #editor-scroll::-webkit-scrollbar {
+      width: 14px;
+    }
+
+    #editor-scroll::-webkit-scrollbar-track {
+      background: var(--menu-bg);
+      border-left: 1px solid var(--bow-outline);
+    }
+
+    #editor-scroll::-webkit-scrollbar-thumb {
+      background: var(--bow-fill);
+      border: 1px solid var(--bow-outline);
+    }
+
+    #editor-scroll::-webkit-scrollbar-thumb:hover,
+    #editor-scroll::-webkit-scrollbar-thumb:active {
+      background: var(--dark-pink);
+    }
+
+    #editor-canvas {
+      display: block;
+      width: 100%;
+      touch-action: pan-y;
+    }
+
+    /* Touch-only floating edit pill when selecting text on phone */
+    #touch-actions {
+      display: none;
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 12px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--bow-outline);
+      border-radius: 20px;
+      box-shadow: 0 4px 14px rgba(59, 18, 36, 0.22);
+      padding: 4px 8px;
+      gap: 4px;
+      z-index: 90;
+      align-items: center;
+    }
+
+    #touch-actions.visible {
+      display: flex;
+    }
+
+    .touch-pill-btn {
+      background: var(--menu-bg);
+      color: var(--dark-pink-hover);
+      border: none;
+      border-radius: 14px;
+      font-family: "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .touch-pill-btn:active {
+      background: var(--dark-pink);
+      color: #FFFFFF;
+    }
+
+    /* Hidden textarea kept inside viewport so iOS/Android virtual keyboard opens cleanly */
+    #hidden-input {
+      position: fixed;
+      left: 0;
+      top: 40%;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font-size: 16px;
+      background: transparent;
+      color: transparent;
+      caret-color: transparent;
+    }
+
+    /* Phone-friendly toolbar spacing without changing features */
+    @media (max-width: 600px) {
+      #topbar {
+        padding: 3px 4px;
+        gap: 3px;
+      }
+
+      #file-btn {
+        height: 29px;
+        padding: 0 11px;
+        font-size: 13px;
+      }
+
+      .pink-select-wrap {
+        height: 29px;
+        margin: 0;
+      }
+
+      .pink-select-wrap.font-wrap,
+      .pink-select-wrap.size-wrap {
+        margin: 0;
+      }
+
+      #font-select {
+        width: 124px;
+        font-size: 12.5px;
+      }
+
+      #size-select {
+        width: 50px;
+        font-size: 12.5px;
+      }
+
+      .tool-btn {
+        height: 29px;
+        min-width: 30px;
+        padding: 0 8px;
+        margin: 0;
+        font-size: 12.5px;
+      }
+
+      #underline-btn,
+      #align-left-btn {
+        margin: 0;
+      }
+
+      #color-btn-wrap {
+        height: 29px;
+        margin: 0;
+        padding-left: 7px;
+      }
+
+      #color-btn {
+        font-size: 12.5px;
+        padding: 0 7px;
+      }
+
+      .menu-item {
+        padding: 9px 16px;
+        font-size: 14px;
+      }
+
+      #editor-scroll::-webkit-scrollbar {
+        width: 6px;
+      }
+    }
+
+    @media (max-width: 375px) {
+      #font-select {
+        width: 108px;
+      }
+
+      .tool-btn {
+        min-width: 27px;
+        padding: 0 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="topbar">
+      <!-- File Menu -->
+      <div class="dropdown-wrap">
+        <button id="file-btn" type="button">File</button>
+        <div id="file-menu" class="popup-menu">
+          <button class="menu-item" type="button" data-action="new">New</button>
+          <button class="menu-item" type="button" data-action="open">Open</button>
+          <button class="menu-item" type="button" data-action="save">Save</button>
+          <button class="menu-item" type="button" data-action="saveas">Save As</button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" type="button" data-action="quit">Quit</button>
+        </div>
+      </div>
+
+      <!-- Font Family Dropdown -->
+      <div class="pink-select-wrap font-wrap">
+        <select id="font-select" class="pink-select" aria-label="Font Family"></select>
+        <span class="pink-select-arrow">&#9662;</span>
+      </div>
+
+      <!-- Font Size Dropdown -->
+      <div class="pink-select-wrap size-wrap">
+        <select id="size-select" class="pink-select" aria-label="Font Size"></select>
+        <span class="pink-select-arrow">&#9662;</span>
+      </div>
+
+      <!-- Bold, Italic, Underline -->
+      <button id="bold-btn" class="tool-btn" type="button" title="Bold (Ctrl+B)">B</button>
+      <button id="italic-btn" class="tool-btn" type="button" title="Italic (Ctrl+I)">I</button>
+      <button id="underline-btn" class="tool-btn" type="button" title="Underline (Ctrl+U)">U</button>
+
+      <!-- Color Menu -->
+      <div class="dropdown-wrap">
+        <div id="color-btn-wrap">
+          <span id="color-swatch"></span>
+          <button id="color-btn" type="button">Color</button>
+        </div>
+        <div id="color-menu" class="popup-menu"></div>
+      </div>
+
+      <!-- Text Alignment -->
+      <button id="align-left-btn" class="tool-btn active" type="button" title="Align Left (Ctrl+L)">Left</button>
+      <button id="align-center-btn" class="tool-btn" type="button" title="Align Center (Ctrl+E)">Center</button>
+      <button id="align-right-btn" class="tool-btn" type="button" title="Align Right (Ctrl+R)">Right</button>
+    </div>
+
+    <div id="editor-scroll">
+      <canvas id="editor-canvas"></canvas>
+    </div>
+
+    <!-- Touch selection / clipboard bar (appears on phone long-press or word selection) -->
+    <div id="touch-actions" role="toolbar" aria-label="Text actions">
+      <button class="touch-pill-btn" type="button" data-touch-action="copy">Copy</button>
+      <button class="touch-pill-btn" type="button" data-touch-action="cut">Cut</button>
+      <button class="touch-pill-btn" type="button" data-touch-action="paste">Paste</button>
+      <button class="touch-pill-btn" type="button" data-touch-action="all">All</button>
+      <button class="touch-pill-btn" type="button" data-touch-action="undo">Undo</button>
+    </div>
+
+    <textarea id="hidden-input" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false"></textarea>
+    <input id="file-loader" type="file" accept=".txt,text/plain,*/*" style="display:none" />
+    <input id="custom-color-picker" type="color" value="#3B1224" style="display:none" />
+  </div>
+
+  <script>
+    // Color palette
+    const BABY_PINK = "#FFD6E7";
+    const BOW_FILL = "#F8A5C2";
+    const BOW_OUTLINE = "#D46A92";
+    const DARK_PINK = "#C2185B";
+    const SELECT_BG = "#F48FB1";
+    const TEXT_COLOR = "#3B1224";
+
+    const DEFAULT_STYLE = ["Segoe UI", 12, false, false, false, TEXT_COLOR];
+
+    const FONT_CHOICES = [
+      "Segoe UI",
+      "Arial",
+      "Calibri",
+      "Cambria",
+      "Comic Sans MS",
+      "Consolas",
+      "Courier New",
+      "Georgia",
+      "Impact",
+      "Lucida Handwriting",
+      "Times New Roman",
+      "Trebuchet MS",
+      "Verdana"
+    ];
+
+    const FONT_STACKS = {
+      "Segoe UI": '"Segoe UI", "Carlito", "Helvetica Neue", Arial, sans-serif',
+      "Arial": 'Arial, "Arimo", "Liberation Sans", Helvetica, sans-serif',
+      "Calibri": 'Calibri, "Carlito", "Segoe UI", sans-serif',
+      "Cambria": 'Cambria, "Caladea", Georgia, serif',
+      "Comic Sans MS": '"Comic Sans MS", "Comic Neue", cursive, sans-serif',
+      "Consolas": 'Consolas, "Fira Code", "Courier New", monospace',
+      "Courier New": '"Courier New", Courier, monospace',
+      "Georgia": 'Georgia, "Caladea", "Times New Roman", serif',
+      "Impact": 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif',
+      "Lucida Handwriting": '"Lucida Handwriting", "Dancing Script", cursive',
+      "Times New Roman": '"Times New Roman", "Tinos", Times, serif',
+      "Trebuchet MS": '"Trebuchet MS", "Segoe UI", sans-serif',
+      "Verdana": 'Verdana, Geneva, sans-serif'
+    };
+
+    const SIZE_CHOICES = ["8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "32", "36", "48"];
+
+    const COLOR_CHOICES = [
+      ["Berry (Default)", "#3B1224"],
+      ["Dark Pink", "#C2185B"],
+      ["Hot Pink", "#E91E63"],
+      ["Rose Pink", "#D46A92"],
+      ["Purple", "#7B1FA2"],
+      ["Red", "#D32F2F"],
+      ["Orange", "#EF6C00"],
+      ["Green", "#2E7D32"],
+      ["Royal Blue", "#1565C0"],
+      ["Navy", "#1A237E"],
+      ["Teal", "#00796B"],
+      ["Black", "#000000"]
+    ];
+
+    // Editor state
+    let filename = null;
+    let content = "";
+    let charStyles = [];
+    let lineAlignments = ["left"];
+    let currentStyle = [...DEFAULT_STYLE];
+    let cursorPos = 0;
+    let cursorAffinity = "downstream";
+    let selStart = null;
+    let cursorVisible = true;
+    let undoStack = [];
+    let styledClipboard = ["", []];
+    let isDragging = false;
+
+    // Mobile & IME state
+    let isComposing = false;
+    let justEndedComposition = false;
+    let handledBeforeInput = false;
+    let lastInputWasTouch = false;
+    let touchPillPinned = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchMoved = false;
+    let touchSelecting = false;
+    let longPressTimer = null;
+
+    const charWidthCache = new Map();
+    const fontMetricsCache = new Map();
+
+    // DOM elements
+    const appEl = document.getElementById("app");
+    const scrollContainer = document.getElementById("editor-scroll");
+    const canvas = document.getElementById("editor-canvas");
+    const ctx = canvas.getContext("2d");
+    const hiddenInput = document.getElementById("hidden-input");
+    const fileBtn = document.getElementById("file-btn");
+    const fileMenu = document.getElementById("file-menu");
+    const fontSelect = document.getElementById("font-select");
+    const sizeSelect = document.getElementById("size-select");
+    const boldBtn = document.getElementById("bold-btn");
+    const italicBtn = document.getElementById("italic-btn");
+    const underlineBtn = document.getElementById("underline-btn");
+    const colorBtnWrap = document.getElementById("color-btn-wrap");
+    const colorMenu = document.getElementById("color-menu");
+    const colorSwatch = document.getElementById("color-swatch");
+    const customColorPicker = document.getElementById("custom-color-picker");
+    const alignLeftBtn = document.getElementById("align-left-btn");
+    const alignCenterBtn = document.getElementById("align-center-btn");
+    const alignRightBtn = document.getElementById("align-right-btn");
+    const fileLoader = document.getElementById("file-loader");
+    const touchActions = document.getElementById("touch-actions");
+
+    // Populate Font, Size, and Color menus
+    FONT_CHOICES.forEach((fam) => {
+      const opt = document.createElement("option");
+      opt.value = fam;
+      opt.textContent = fam;
+      fontSelect.appendChild(opt);
+    });
+    fontSelect.value = DEFAULT_STYLE[0];
+
+    SIZE_CHOICES.forEach((sz) => {
+      const opt = document.createElement("option");
+      opt.value = sz;
+      opt.textContent = sz;
+      sizeSelect.appendChild(opt);
+    });
+    sizeSelect.value = String(DEFAULT_STYLE[1]);
+
+    COLOR_CHOICES.forEach(([label, hex]) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "menu-item";
+      item.style.color = hex;
+      item.textContent = `●  ${label}`;
+      item.addEventListener("click", () => {
+        closeAllMenus();
+        applyStyleAttr(5, hex);
+      });
+      colorMenu.appendChild(item);
+    });
+
+    const colorSep = document.createElement("div");
+    colorSep.className = "menu-sep";
+    colorMenu.appendChild(colorSep);
+
+    const moreColorsBtn = document.createElement("button");
+    moreColorsBtn.type = "button";
+    moreColorsBtn.className = "menu-item";
+    moreColorsBtn.textContent = "More Colors...";
+    moreColorsBtn.addEventListener("click", () => {
+      closeAllMenus();
+      customColorPicker.value = currentStyle[5];
+      customColorPicker.click();
+    });
+    colorMenu.appendChild(moreColorsBtn);
+
+    customColorPicker.addEventListener("input", (e) => {
+      applyStyleAttr(5, e.target.value);
+    });
+
+    function buildCssFont(style) {
+      const [family, size, bold, italic] = style;
+      const stack = FONT_STACKS[family] || `"${family}", sans-serif`;
+      return `${italic ? "italic " : ""}${bold ? "bold " : ""}${size}pt ${stack}`;
+    }
+
+    function getFontMetrics(style) {
+      const key = `${style[0]}|${style[1]}|${style[2]}|${style[3]}`;
+      let metrics = fontMetricsCache.get(key);
+      if (!metrics) {
+        ctx.font = buildCssFont(style);
+        const m = ctx.measureText("Mg");
+        const pxSize = style[1] * (96 / 72);
+        const ascent = m.fontBoundingBoxAscent || Math.ceil(pxSize * 0.95);
+        const descent = m.fontBoundingBoxDescent || Math.ceil(pxSize * 0.28);
+        metrics = { ascent, descent };
+        fontMetricsCache.set(key, metrics);
+      }
+      return metrics;
+    }
+
+    function measureTextWithStyle(text, style) {
+      if (!text) return 0;
+      ctx.font = buildCssFont(style);
+      return ctx.measureText(text).width;
+    }
+
+    function getCharWidth(idx) {
+      const st = charStyles[idx];
+      const ch = content[idx];
+      const key = `${st[0]}|${st[1]}|${st[2]}|${st[3]}|${ch}`;
+      let w = charWidthCache.get(key);
+      if (w === undefined) {
+        w = measureTextWithStyle(ch, st);
+        charWidthCache.set(key, w);
+      }
+      return w;
+    }
+
+    function stylesEqual(a, b) {
+      return (
+        a[0] === b[0] &&
+        a[1] === b[1] &&
+        a[2] === b[2] &&
+        a[3] === b[3] &&
+        a[4] === b[4] &&
+        a[5] === b[5]
+      );
+    }
+
+    function* iterRuns(startIdx, endIdx) {
+      if (startIdx >= endIdx) return;
+      let runStart = startIdx;
+      let runStyle = charStyles[startIdx];
+      for (let i = startIdx + 1; i < endIdx; i++) {
+        if (!stylesEqual(charStyles[i], runStyle)) {
+          yield [runStart, i, runStyle];
+          runStart = i;
+          runStyle = charStyles[i];
+        }
+      }
+      yield [runStart, endIdx, runStyle];
+    }
+
+    function measureRange(a, b) {
+      let total = 0;
+      for (const [rStart, rEnd, style] of iterRuns(a, b)) {
+        total += measureTextWithStyle(content.slice(rStart, rEnd), style);
+      }
+      return total;
+    }
+
+    function getViewWidth() {
+      return scrollContainer.clientWidth > 1 ? scrollContainer.clientWidth : 650;
+    }
+
+    function getViewHeight() {
+      return scrollContainer.clientHeight > 1 ? scrollContainer.clientHeight : 450;
+    }
+
+    function getUsableWidth() {
+      const padX = 22;
+      return Math.max(40, getViewWidth() - 2 * padX);
+    }
+
+    function wrapParagraph(paraStart, paraEnd, usableW) {
+      if (paraStart === paraEnd) {
+        return [[paraStart, paraEnd]];
+      }
+
+      const visualLines = [];
+      let lineStart = paraStart;
+
+      while (lineStart < paraEnd) {
+        let w = 0;
+        let lastBreak = null;
+        let i = lineStart;
+
+        while (i < paraEnd) {
+          const cw = getCharWidth(i);
+          if (w + cw > usableW && i > lineStart) {
+            break;
+          }
+          w += cw;
+          if (content[i] === " " || content[i] === "\t") {
+            lastBreak = i + 1;
+          }
+          i++;
+        }
+
+        let lineEnd;
+        if (i === paraEnd) {
+          lineEnd = paraEnd;
+        } else if (lastBreak !== null && lastBreak > lineStart) {
+          lineEnd = lastBreak;
+        } else {
+          lineEnd = Math.max(lineStart + 1, i);
+          while (lineEnd < paraEnd && (content[lineEnd] === " " || content[lineEnd] === "\t")) {
+            lineEnd++;
+          }
+        }
+
+        while (lineEnd > lineStart + 1) {
+          let trimEnd = lineEnd;
+          if (lineEnd < paraEnd) {
+            while (trimEnd > lineStart + 1 && (content[trimEnd - 1] === " " || content[trimEnd - 1] === "\t")) {
+              trimEnd--;
+            }
+          }
+          if (measureRange(lineStart, trimEnd) <= usableW) {
+            break;
+          }
+          const prevSpace = content.lastIndexOf(" ", trimEnd - 2);
+          if (prevSpace >= lineStart) {
+            lineEnd = prevSpace + 1;
+          } else {
+            lineEnd = trimEnd - 1;
+          }
+        }
+
+        visualLines.push([lineStart, lineEnd]);
+        lineStart = lineEnd;
+      }
+
+      return visualLines;
+    }
+
+    function getLinesLayout() {
+      const padY = 20;
+      const usableW = getUsableWidth();
+      const paragraphs = content.split("\n");
+      const layout = [];
+      let idx = 0;
+      let y = padY;
+
+      for (let paraIdx = 0; paraIdx < paragraphs.length; paraIdx++) {
+        const paraText = paragraphs[paraIdx];
+        const paraEnd = idx + paraText.length;
+        const wrappedRanges = wrapParagraph(idx, paraEnd, usableW);
+
+        for (let vIdx = 0; vIdx < wrappedRanges.length; vIdx++) {
+          const [vStart, vEnd] = wrappedRanges[vIdx];
+          const isSoftWrap = vIdx < wrappedRanges.length - 1;
+          const metricsList = [];
+
+          for (let i = vStart; i < vEnd; i++) {
+            metricsList.push(getFontMetrics(charStyles[i]));
+          }
+          if (vStart <= cursorPos && cursorPos <= vEnd) {
+            metricsList.push(getFontMetrics(currentStyle));
+          }
+          if (metricsList.length === 0) {
+            metricsList.push(getFontMetrics(currentStyle));
+          }
+
+          const maxAscent = Math.max(...metricsList.map((m) => m.ascent));
+          const maxDescent = Math.max(...metricsList.map((m) => m.descent));
+          const lineHeight = maxAscent + maxDescent + 4;
+
+          layout.push({
+            startIdx: vStart,
+            endIdx: vEnd,
+            yTop: y,
+            lineHeight,
+            maxAscent,
+            paraIdx,
+            isSoftWrap
+          });
+          y += lineHeight;
+        }
+
+        idx = paraEnd + 1;
+      }
+
+      return layout;
+    }
+
+    function findVisualRow(layout, pos, affinity = "downstream") {
+      for (let row = 0; row < layout.length; row++) {
+        const line = layout[row];
+        if (line.startIdx <= pos && pos < line.endIdx) {
+          return row;
+        }
+        if (pos === line.endIdx) {
+          if (!line.isSoftWrap || affinity === "upstream") {
+            return row;
+          }
+        }
+      }
+      return layout.length - 1;
+    }
+
+    function getLineStartX(paraIdx, startIdx, endIdx, isSoftWrap = false) {
+      const padX = 22;
+      const align = paraIdx < lineAlignments.length ? lineAlignments[paraIdx] : "left";
+      if (align === "left") {
+        return padX;
+      }
+      const viewW = getViewWidth();
+      const usableW = Math.max(0, viewW - 2 * padX);
+      let measEnd = endIdx;
+      if (isSoftWrap) {
+        while (measEnd > startIdx && (content[measEnd - 1] === " " || content[measEnd - 1] === "\t")) {
+          measEnd--;
+        }
+      }
+      const lineW = measureRange(startIdx, measEnd);
+      if (align === "center") {
+        return Math.max(padX, padX + (usableW - lineW) / 2);
+      }
+      return Math.max(padX, viewW - padX - lineW);
+    }
+
+    // Deterministic PRNG seeded identically so bows never jump on resize/type
+    function createSeededRng(seed) {
+      let s = seed >>> 0;
+      return {
+        next() {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        },
+        randint(min, max) {
+          return Math.floor(this.next() * (max - min + 1)) + min;
+        },
+        uniform(min, max) {
+          return this.next() * (max - min) + min;
+        }
+      };
+    }
+
+    function rotatePoint(x, y, cx, cy, angleRad) {
+      const dx = x - cx;
+      const dy = y - cy;
+      return [
+        cx + dx * Math.cos(angleRad) - dy * Math.sin(angleRad),
+        cy + dx * Math.sin(angleRad) + dy * Math.cos(angleRad)
+      ];
+    }
+
+    function drawPolygon(points, smooth, lineWidth) {
+      if (points.length < 3) return;
+      ctx.beginPath();
+      if (!smooth) {
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i][0], points[i][1]);
+        }
+        ctx.closePath();
+      } else {
+        const n = points.length;
+        const last = points[n - 1];
+        const first = points[0];
+        ctx.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
+        for (let i = 0; i < n; i++) {
+          const curr = points[i];
+          const next = points[(i + 1) % n];
+          ctx.quadraticCurveTo(curr[0], curr[1], (curr[0] + next[0]) / 2, (curr[1] + next[1]) / 2);
+        }
+        ctx.closePath();
+      }
+      ctx.fillStyle = BOW_FILL;
+      ctx.fill();
+      ctx.strokeStyle = BOW_OUTLINE;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+
+    function drawBow(cx, cy, scale = 1.0, angleDeg = 0) {
+      const angle = (angleDeg * Math.PI) / 180;
+      const transform = (pts) =>
+        pts.map(([px, py]) => rotatePoint(cx + px * scale, cy + py * scale, cx, cy, angle));
+
+      // Ribbon tails
+      drawPolygon(transform([[-2, 2], [-12, 18], [-6, 16], [-4, 20], [0, 4]]), false, 1.2);
+      drawPolygon(transform([[2, 2], [12, 18], [6, 16], [4, 20], [0, 4]]), false, 1.2);
+
+      // Left and right loops
+      drawPolygon(transform([[-2, 0], [-18, -11], [-21, 0], [-18, 11], [-2, 2]]), true, 1.3);
+      drawPolygon(transform([[2, 0], [18, -11], [21, 0], [18, 11], [2, 2]]), true, 1.3);
+
+      // Center knot
+      drawPolygon(transform([[-3.5, -3.5], [3.5, -3.5], [3.5, 3.5], [-3.5, 3.5]]), true, 1.3);
+    }
+
+    function drawScatteredBows(width, height) {
+      const rng = createSeededRng(14);
+      const step = 95;
+      for (let x = 45; x < width + step; x += step) {
+        for (let y = 45; y < height + step; y += step) {
+          const bx = x + rng.randint(-25, 25);
+          const by = y + rng.randint(-25, 25);
+          const scale = rng.uniform(0.75, 1.15);
+          const angle = rng.randint(-35, 35);
+          drawBow(bx, by, scale, angle);
+        }
+      }
+    }
+
+    function updateTouchActionsVisibility() {
+      if (lastInputWasTouch && (hasSelection() || touchPillPinned)) {
+        touchActions.classList.add("visible");
+        if (window.visualViewport) {
+          const bottomOffset = Math.max(10, window.innerHeight - (window.visualViewport.height + window.visualViewport.offsetTop) + 10);
+          touchActions.style.bottom = `${bottomOffset}px`;
+        }
+      } else {
+        touchActions.classList.remove("visible");
+      }
+    }
+
+    function redrawEditor(scrollToCursor = false) {
+      const layout = getLinesLayout();
+      const viewW = getViewWidth();
+      const viewH = getViewHeight();
+      const last = layout[layout.length - 1];
+      const totalH = Math.max(viewH, last.yTop + last.lineHeight + 36);
+
+      const dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(viewW * dpr) || canvas.height !== Math.round(totalH * dpr)) {
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(totalH * dpr);
+        canvas.style.width = `${viewW}px`;
+        canvas.style.height = `${totalH}px`;
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      // Fill baby pink background & draw scattered bows
+      ctx.fillStyle = BABY_PINK;
+      ctx.fillRect(0, 0, viewW, totalH);
+      drawScatteredBows(viewW, totalH);
+
+      // Draw selection highlight behind text
+      if (hasSelection()) {
+        const [selA, selB] = getSelectionRange();
+        for (const line of layout) {
+          if (selB > line.startIdx && selA <= line.endIdx) {
+            const lineX = getLineStartX(line.paraIdx, line.startIdx, line.endIdx, line.isSoftWrap);
+            const sIdx = Math.max(line.startIdx, selA);
+            const eIdx = Math.min(line.endIdx, selB);
+            const x1 = lineX + measureRange(line.startIdx, sIdx);
+            let x2 = lineX + measureRange(line.startIdx, eIdx);
+            if (selB > line.endIdx && !line.isSoftWrap) {
+              x2 += 6;
+            }
+            if (x2 > x1) {
+              ctx.fillStyle = SELECT_BG;
+              ctx.fillRect(x1, line.yTop, x2 - x1, line.lineHeight);
+            }
+          }
+        }
+      }
+
+      // Draw styled text runs directly over the bows and highlight
+      ctx.textBaseline = "alphabetic";
+      for (const line of layout) {
+        let x = getLineStartX(line.paraIdx, line.startIdx, line.endIdx, line.isSoftWrap);
+        const baselineY = line.yTop + line.maxAscent;
+
+        for (const [rStart, rEnd, style] of iterRuns(line.startIdx, line.endIdx)) {
+          const segment = content.slice(rStart, rEnd);
+          ctx.font = buildCssFont(style);
+          ctx.fillStyle = style[5];
+          ctx.fillText(segment, x, baselineY);
+
+          const segW = ctx.measureText(segment).width;
+          if (style[4]) {
+            const underlineY = Math.round(baselineY + Math.max(2, style[1] * 0.14)) + 0.5;
+            ctx.strokeStyle = style[5];
+            ctx.lineWidth = Math.max(1, style[1] / 12);
+            ctx.beginPath();
+            ctx.moveTo(x, underlineY);
+            ctx.lineTo(x + segW, underlineY);
+            ctx.stroke();
+          }
+          x += segW;
+        }
+      }
+
+      // Draw blinking cursor
+      if (cursorVisible) {
+        const row = findVisualRow(layout, cursorPos, cursorAffinity);
+        const line = layout[row];
+        const lineX = getLineStartX(line.paraIdx, line.startIdx, line.endIdx, line.isSoftWrap);
+        const cx = lineX + measureRange(line.startIdx, cursorPos);
+        ctx.strokeStyle = DARK_PINK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, line.yTop + 2);
+        ctx.lineTo(cx, line.yTop + line.lineHeight - 4);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      updateTouchActionsVisibility();
+
+      if (scrollToCursor) {
+        if (totalH <= viewH) {
+          scrollContainer.scrollTop = 0;
+        } else {
+          const row = findVisualRow(layout, cursorPos, cursorAffinity);
+          const line = layout[row];
+          const viewTop = scrollContainer.scrollTop;
+          const viewBottom = viewTop + viewH;
+          const extraBottomPad = lastInputWasTouch ? 48 : 16;
+          if (line.yTop < viewTop) {
+            scrollContainer.scrollTop = Math.max(0, line.yTop - 10);
+          } else if (line.yTop + line.lineHeight + extraBottomPad > viewBottom) {
+            scrollContainer.scrollTop = Math.min(totalH - viewH, line.yTop + line.lineHeight + extraBottomPad - viewH);
+          }
+        }
+      }
+    }
+
+    function resetBlink(scrollToCursor = true) {
+      cursorVisible = true;
+      redrawEditor(scrollToCursor);
+    }
+
+    setInterval(() => {
+      cursorVisible = !cursorVisible;
+      redrawEditor(false);
+    }, 530);
+
+    function saveUndo() {
+      const top = undoStack[undoStack.length - 1];
+      if (
+        !top ||
+        top.content !== content ||
+        top.lineAlignments.join(",") !== lineAlignments.join(",") ||
+        top.charStyles.length !== charStyles.length ||
+        top.charStyles.some((st, i) => !stylesEqual(st, charStyles[i]))
+      ) {
+        undoStack.push({
+          content,
+          charStyles: charStyles.map((st) => [...st]),
+          lineAlignments: [...lineAlignments],
+          cursorPos,
+          currentStyle: [...currentStyle]
+        });
+      }
+    }
+
+    function hasSelection() {
+      return selStart !== null && selStart !== cursorPos;
+    }
+
+    function getSelectionRange() {
+      return [Math.min(selStart, cursorPos), Math.max(selStart, cursorPos)];
+    }
+
+    function deleteSelection() {
+      if (hasSelection()) {
+        const [start, end] = getSelectionRange();
+        const firstLine = content.slice(0, start).split("\n").length - 1;
+        const lastLine = content.slice(0, end).split("\n").length - 1;
+        if (lastLine > firstLine) {
+          lineAlignments.splice(firstLine + 1, lastLine - firstLine);
+        }
+        content = content.slice(0, start) + content.slice(end);
+        charStyles.splice(start, end - start);
+        cursorPos = start;
+        cursorAffinity = "downstream";
+      }
+      selStart = null;
+      touchPillPinned = false;
+    }
+
+    function updateToolbarUI() {
+      fontSelect.value = currentStyle[0];
+      sizeSelect.value = String(currentStyle[1]);
+
+      boldBtn.classList.toggle("active", currentStyle[2]);
+      italicBtn.classList.toggle("active", currentStyle[3]);
+      underlineBtn.classList.toggle("active", currentStyle[4]);
+
+      const activeRow = content.slice(0, cursorPos).split("\n").length - 1;
+      const activeAlign = activeRow < lineAlignments.length ? lineAlignments[activeRow] : "left";
+      alignLeftBtn.classList.toggle("active", activeAlign === "left");
+      alignCenterBtn.classList.toggle("active", activeAlign === "center");
+      alignRightBtn.classList.toggle("active", activeAlign === "right");
+
+      colorSwatch.style.background = currentStyle[5];
+    }
+
+    function syncStyleFromCursor() {
+      if (hasSelection()) {
+        const [selA] = getSelectionRange();
+        currentStyle = [...charStyles[selA]];
+      } else if (cursorPos > 0 && content[cursorPos - 1] !== "\n") {
+        currentStyle = [...charStyles[cursorPos - 1]];
+      } else if (cursorPos < charStyles.length && content[cursorPos] !== "\n") {
+        currentStyle = [...charStyles[cursorPos]];
+      }
+      updateToolbarUI();
+    }
+
+    function resetHiddenInput() {
+      if (isComposing) return;
+      hiddenInput.value = " ";
+      try {
+        hiddenInput.setSelectionRange(1, 1);
+      } catch (_) {}
+    }
+
+    function focusEditor() {
+      resetHiddenInput();
+      hiddenInput.focus({ preventScroll: true });
+    }
+
+    function applyStyleAttr(attrIdx, value) {
+      saveUndo();
+      currentStyle[attrIdx] = value;
+      if (hasSelection()) {
+        const [selA, selB] = getSelectionRange();
+        for (let i = selA; i < selB; i++) {
+          charStyles[i][attrIdx] = value;
+        }
+      }
+      updateToolbarUI();
+      focusEditor();
+      resetBlink();
+    }
+
+    function setAlignment(align) {
+      saveUndo();
+      if (hasSelection()) {
+        const [selA, selB] = getSelectionRange();
+        const firstLine = content.slice(0, selA).split("\n").length - 1;
+        const lastLine = content.slice(0, selB).split("\n").length - 1;
+        for (let r = firstLine; r <= lastLine; r++) {
+          lineAlignments[r] = align;
+        }
+      } else {
+        const row = content.slice(0, cursorPos).split("\n").length - 1;
+        lineAlignments[row] = align;
+      }
+      updateToolbarUI();
+      focusEditor();
+      resetBlink(false);
+    }
+
+    function xyToIndexAndAffinity(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const cx = clientX - rect.left;
+      const cy = clientY - rect.top;
+      const layout = getLinesLayout();
+
+      let row = layout.length - 1;
+      for (let i = 0; i < layout.length; i++) {
+        if (cy < layout[i].yTop + layout[i].lineHeight) {
+          row = i;
+          break;
+        }
+      }
+
+      const line = layout[row];
+      const lineX = getLineStartX(line.paraIdx, line.startIdx, line.endIdx, line.isSoftWrap);
+      const targetX = Math.max(0, cx - lineX);
+      const lineLen = line.endIdx - line.startIdx;
+
+      let col = lineLen;
+      for (let i = 0; i < lineLen; i++) {
+        const left = measureRange(line.startIdx, line.startIdx + i);
+        const right = measureRange(line.startIdx, line.startIdx + i + 1);
+        if (targetX < (left + right) / 2) {
+          col = i;
+          break;
+        }
+      }
+
+      const affinity = col === lineLen && line.isSoftWrap ? "upstream" : "downstream";
+      return [line.startIdx + col, affinity];
+    }
+
+    function selectWordAt(pos) {
+      let start = pos;
+      let end = pos;
+      const isWordChar = (ch) => /[a-zA-Z0-9_]/.test(ch);
+      while (start > 0 && isWordChar(content[start - 1])) start--;
+      while (end < content.length && isWordChar(content[end])) end++;
+      selStart = start;
+      cursorPos = end;
+      cursorAffinity = "downstream";
+      syncStyleFromCursor();
+      resetBlink();
+    }
+
+    // Desktop Mouse / Pen Selection
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") {
+        lastInputWasTouch = true;
+        return;
+      }
+      lastInputWasTouch = false;
+      touchPillPinned = false;
+      if (e.button !== undefined && e.button !== 0) return;
+      closeAllMenus();
+      focusEditor();
+      isDragging = true;
+      canvas.setPointerCapture(e.pointerId);
+
+      const [newPos, newAffinity] = xyToIndexAndAffinity(e.clientX, e.clientY);
+      if (e.shiftKey) {
+        if (selStart === null) selStart = cursorPos;
+      } else {
+        selStart = newPos;
+      }
+      cursorPos = newPos;
+      cursorAffinity = newAffinity;
+      syncStyleFromCursor();
+      resetBlink();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch" || !isDragging) return;
+      const [newPos, newAffinity] = xyToIndexAndAffinity(e.clientX, e.clientY);
+      cursorPos = newPos;
+      cursorAffinity = newAffinity;
+      resetBlink();
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (e.pointerType === "touch") return;
+      isDragging = false;
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener("dblclick", (e) => {
+      if (lastInputWasTouch) return;
+      const [pos] = xyToIndexAndAffinity(e.clientX, e.clientY);
+      selectWordAt(pos);
+    });
+
+    // Mobile Touch: smooth swipe-scroll, tap-to-type, and long-press word selection
+    function clearLongPressTimer() {
+      if (longPressTimer !== null) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+      }
+    }
+
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) {
+        clearLongPressTimer();
+        return;
+      }
+      lastInputWasTouch = true;
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchMoved = false;
+      touchSelecting = false;
+
+      clearLongPressTimer();
+      longPressTimer = setTimeout(() => {
+        if (!touchMoved) {
+          touchSelecting = true;
+          touchPillPinned = true;
+          const [pos] = xyToIndexAndAffinity(touchStartX, touchStartY);
+          selectWordAt(pos);
+          if (navigator.vibrate) {
+            try { navigator.vibrate(15); } catch (_) {}
+          }
+        }
+      }, 420);
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = Math.abs(t.clientX - touchStartX);
+      const dy = Math.abs(t.clientY - touchStartY);
+
+      if (touchSelecting) {
+        e.preventDefault();
+        const [newPos, newAffinity] = xyToIndexAndAffinity(t.clientX, t.clientY);
+        cursorPos = newPos;
+        cursorAffinity = newAffinity;
+        resetBlink();
+        return;
+      }
+
+      if (dx > 10 || dy > 10) {
+        touchMoved = true;
+        clearLongPressTimer();
+      }
+    }, { passive: false });
+
+    canvas.addEventListener("touchend", (e) => {
+      clearLongPressTimer();
+      if (touchSelecting) {
+        touchSelecting = false;
+        focusEditor();
+        return;
+      }
+      if (!touchMoved && e.changedTouches.length === 1) {
+        closeAllMenus();
+        const t = e.changedTouches[0];
+        const [newPos, newAffinity] = xyToIndexAndAffinity(t.clientX, t.clientY);
+        selStart = newPos;
+        touchPillPinned = false;
+        cursorPos = newPos;
+        cursorAffinity = newAffinity;
+        syncStyleFromCursor();
+        focusEditor();
+        resetBlink();
+      }
+    });
+
+    canvas.addEventListener("touchcancel", () => {
+      clearLongPressTimer();
+      touchSelecting = false;
+    });
+
+    function insertText(str) {
+      if (!str) return;
+      const normalized = str.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      saveUndo();
+      deleteSelection();
+      const row = content.slice(0, cursorPos).split("\n").length - 1;
+      const curAlign = lineAlignments[row] || "left";
+      const newlines = (normalized.match(/\n/g) || []).length;
+      if (newlines > 0) {
+        lineAlignments.splice(row + 1, 0, ...Array(newlines).fill(curAlign));
+      }
+      const insertedStyles = Array.from({ length: normalized.length }, () => [...currentStyle]);
+      content = content.slice(0, cursorPos) + normalized + content.slice(cursorPos);
+      charStyles.splice(cursorPos, 0, ...insertedStyles);
+      cursorPos += normalized.length;
+      cursorAffinity = "downstream";
+      updateToolbarUI();
+      resetBlink();
+    }
+
+    function performBackspace() {
+      saveUndo();
+      if (hasSelection()) {
+        deleteSelection();
+      } else if (cursorPos > 0) {
+        if (content[cursorPos - 1] === "\n") {
+          const delRow = content.slice(0, cursorPos).split("\n").length - 1;
+          lineAlignments.splice(delRow, 1);
+        }
+        content = content.slice(0, cursorPos - 1) + content.slice(cursorPos);
+        charStyles.splice(cursorPos - 1, 1);
+        cursorPos--;
+        cursorAffinity = "downstream";
+      }
+      updateToolbarUI();
+      resetBlink();
+    }
+
+    function performDelete() {
+      saveUndo();
+      if (hasSelection()) {
+        deleteSelection();
+      } else if (cursorPos < content.length) {
+        if (content[cursorPos] === "\n") {
+          const delRow = content.slice(0, cursorPos).split("\n").length;
+          lineAlignments.splice(delRow, 1);
+        }
+        content = content.slice(0, cursorPos) + content.slice(cursorPos + 1);
+        charStyles.splice(cursorPos, 1);
+        cursorAffinity = "downstream";
+      }
+      updateToolbarUI();
+      resetBlink();
+    }
+
+    function selectAll() {
+      selStart = 0;
+      cursorPos = content.length;
+      cursorAffinity = "downstream";
+      syncStyleFromCursor();
+      resetBlink(false);
+    }
+
+    function undo() {
+      if (undoStack.length > 0) {
+        const state = undoStack.pop();
+        content = state.content;
+        charStyles = state.charStyles;
+        lineAlignments = state.lineAlignments;
+        cursorPos = state.cursorPos;
+        currentStyle = state.currentStyle;
+        cursorAffinity = "downstream";
+        selStart = null;
+        touchPillPinned = false;
+        updateToolbarUI();
+        resetBlink();
+      }
+    }
+
+    async function copySelection() {
+      if (!hasSelection()) return;
+      const [start, end] = getSelectionRange();
+      const selectedText = content.slice(start, end);
+      styledClipboard = [selectedText, charStyles.slice(start, end).map((st) => [...st])];
+      try {
+        await navigator.clipboard.writeText(selectedText);
+      } catch (_) {}
+    }
+
+    async function cutSelection() {
+      if (!hasSelection()) return;
+      await copySelection();
+      saveUndo();
+      deleteSelection();
+      updateToolbarUI();
+      resetBlink();
+    }
+
+    function applyPastedText(clip) {
+      if (!clip) return;
+      const normalized = clip.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      saveUndo();
+      deleteSelection();
+      const row = content.slice(0, cursorPos).split("\n").length - 1;
+      const curAlign = lineAlignments[row] || "left";
+      const newlines = (normalized.match(/\n/g) || []).length;
+      if (newlines > 0) {
+        lineAlignments.splice(row + 1, 0, ...Array(newlines).fill(curAlign));
+      }
+      let pastedStyles;
+      if (normalized === styledClipboard[0] && styledClipboard[1].length === normalized.length) {
+        pastedStyles = styledClipboard[1].map((st) => [...st]);
+      } else {
+        pastedStyles = Array.from({ length: normalized.length }, () => [...currentStyle]);
+      }
+      content = content.slice(0, cursorPos) + normalized + content.slice(cursorPos);
+      charStyles.splice(cursorPos, 0, ...pastedStyles);
+      cursorPos += normalized.length;
+      cursorAffinity = "downstream";
+      updateToolbarUI();
+      resetBlink();
+    }
+
+    // Touch floating action pill handlers
+    touchActions.addEventListener("click", async (e) => {
+      const action = e.target.getAttribute("data-touch-action");
+      if (!action) return;
+      e.stopPropagation();
+      if (action === "copy") {
+        await copySelection();
+        touchPillPinned = false;
+        updateTouchActionsVisibility();
+      } else if (action === "cut") {
+        await cutSelection();
+      } else if (action === "paste") {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) applyPastedText(text);
+          else if (styledClipboard[0]) applyPastedText(styledClipboard[0]);
+        } catch (_) {
+          if (styledClipboard[0]) applyPastedText(styledClipboard[0]);
+        }
+        touchPillPinned = false;
+        updateTouchActionsVisibility();
+      } else if (action === "all") {
+        selectAll();
+      } else if (action === "undo") {
+        undo();
+      }
+      focusEditor();
+    });
+
+    // Desktop Keyboard & Shortcuts
+    document.addEventListener("keydown", async (e) => {
+      if (document.activeElement === fontSelect || document.activeElement === sizeSelect) {
+        return;
+      }
+
+      // Let IME composition events handle mobile/multilingual composition
+      if (e.isComposing || e.keyCode === 229) {
+        return;
+      }
+
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+
+      if (mod) {
+        if (key === "a") {
+          e.preventDefault();
+          selectAll();
+        } else if (key === "z") {
+          e.preventDefault();
+          undo();
+        } else if (key === "c") {
+          e.preventDefault();
+          await copySelection();
+        } else if (key === "x") {
+          e.preventDefault();
+          await cutSelection();
+        } else if (key === "v") {
+          try {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              e.preventDefault();
+              applyPastedText(text);
+            }
+          } catch (_) {}
+        } else if (key === "b") {
+          e.preventDefault();
+          applyStyleAttr(2, !currentStyle[2]);
+        } else if (key === "i") {
+          e.preventDefault();
+          applyStyleAttr(3, !currentStyle[3]);
+        } else if (key === "u") {
+          e.preventDefault();
+          applyStyleAttr(4, !currentStyle[4]);
+        } else if (key === "l") {
+          e.preventDefault();
+          setAlignment("left");
+        } else if (key === "e") {
+          e.preventDefault();
+          setAlignment("center");
+        } else if (key === "r") {
+          e.preventDefault();
+          setAlignment("right");
+        }
+        return;
+      }
+
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
+        e.preventDefault();
+        if (e.shiftKey) {
+          if (selStart === null) selStart = cursorPos;
+        } else if (hasSelection()) {
+          const [start, end] = getSelectionRange();
+          selStart = null;
+          cursorAffinity = "downstream";
+          if (["ArrowLeft", "ArrowUp", "Home"].includes(e.key)) {
+            cursorPos = start;
+            syncStyleFromCursor();
+            resetBlink();
+            return;
+          } else {
+            cursorPos = end;
+            syncStyleFromCursor();
+            resetBlink();
+            return;
+          }
+        }
+
+        if (e.key === "ArrowLeft") {
+          cursorPos = Math.max(0, cursorPos - 1);
+          cursorAffinity = "downstream";
+        } else if (e.key === "ArrowRight") {
+          cursorPos = Math.min(content.length, cursorPos + 1);
+          cursorAffinity = "downstream";
+        } else if (e.key === "Home") {
+          const layout = getLinesLayout();
+          const row = findVisualRow(layout, cursorPos, cursorAffinity);
+          cursorPos = layout[row].startIdx;
+          cursorAffinity = "downstream";
+        } else if (e.key === "End") {
+          const layout = getLinesLayout();
+          const row = findVisualRow(layout, cursorPos, cursorAffinity);
+          cursorPos = layout[row].endIdx;
+          cursorAffinity = layout[row].isSoftWrap ? "upstream" : "downstream";
+        } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          const layout = getLinesLayout();
+          const row = findVisualRow(layout, cursorPos, cursorAffinity);
+          const curLine = layout[row];
+          const visualX =
+            getLineStartX(curLine.paraIdx, curLine.startIdx, curLine.endIdx, curLine.isSoftWrap) +
+            measureRange(curLine.startIdx, cursorPos);
+
+          const newRow = e.key === "ArrowUp" ? Math.max(0, row - 1) : Math.min(layout.length - 1, row + 1);
+          const nextLine = layout[newRow];
+          const targetRelX = Math.max(
+            0,
+            visualX - getLineStartX(nextLine.paraIdx, nextLine.startIdx, nextLine.endIdx, nextLine.isSoftWrap)
+          );
+          const lineLen = nextLine.endIdx - nextLine.startIdx;
+          let col = lineLen;
+          for (let i = 0; i < lineLen; i++) {
+            const left = measureRange(nextLine.startIdx, nextLine.startIdx + i);
+            const right = measureRange(nextLine.startIdx, nextLine.startIdx + i + 1);
+            if (targetRelX < (left + right) / 2) {
+              col = i;
+              break;
+            }
+          }
+          cursorPos = nextLine.startIdx + col;
+          cursorAffinity = col === lineLen && nextLine.isSoftWrap ? "upstream" : "downstream";
+        }
+
+        if (!e.shiftKey) selStart = null;
+        syncStyleFromCursor();
+        resetBlink();
+        return;
+      }
+
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        performBackspace();
+        resetHiddenInput();
+      } else if (e.key === "Delete") {
+        e.preventDefault();
+        performDelete();
+        resetHiddenInput();
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        insertText("\n");
+        resetHiddenInput();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        insertText("    ");
+        resetHiddenInput();
+      } else if (e.key.length === 1 && !e.altKey) {
+        e.preventDefault();
+        insertText(e.key);
+        resetHiddenInput();
+      }
+    });
+
+    // Mobile Virtual Keyboard & IME Composition Support
+    hiddenInput.addEventListener("compositionstart", () => {
+      isComposing = true;
+    });
+
+    hiddenInput.addEventListener("compositionend", (e) => {
+      isComposing = false;
+      justEndedComposition = true;
+      setTimeout(() => { justEndedComposition = false; }, 0);
+
+      let composed = e.data || "";
+      if (!composed) {
+        const val = hiddenInput.value;
+        composed = val.startsWith(" ") ? val.slice(1) : val;
+      }
+      if (composed) {
+        insertText(composed);
+      }
+      resetHiddenInput();
+    });
+
+    hiddenInput.addEventListener("beforeinput", (e) => {
+      if (isComposing) return;
+      if (e.inputType === "deleteContentBackward") {
+        e.preventDefault();
+        handledBeforeInput = true;
+        setTimeout(() => { handledBeforeInput = false; }, 0);
+        performBackspace();
+        resetHiddenInput();
+      } else if (e.inputType === "deleteContentForward") {
+        e.preventDefault();
+        handledBeforeInput = true;
+        setTimeout(() => { handledBeforeInput = false; }, 0);
+        performDelete();
+        resetHiddenInput();
+      } else if (e.inputType === "insertLineBreak" || e.inputType === "insertParagraph") {
+        e.preventDefault();
+        handledBeforeInput = true;
+        setTimeout(() => { handledBeforeInput = false; }, 0);
+        insertText("\n");
+        resetHiddenInput();
+      }
+    });
+
+    hiddenInput.addEventListener("input", () => {
+      if (isComposing) return;
+      if (justEndedComposition || handledBeforeInput) {
+        resetHiddenInput();
+        return;
+      }
+
+      const val = hiddenInput.value;
+      if (val === "") {
+        // Mobile Backspace deleted the sentinel space
+        performBackspace();
+      } else if (val.startsWith(" ")) {
+        const typed = val.slice(1);
+        if (typed) insertText(typed);
+      } else if (val.endsWith(" ")) {
+        const typed = val.slice(0, -1);
+        if (typed) insertText(typed);
+      } else {
+        insertText(val);
+      }
+      resetHiddenInput();
+    });
+
+    hiddenInput.addEventListener("paste", (e) => {
+      const clip = (e.clipboardData || window.clipboardData)?.getData("text");
+      if (clip) {
+        e.preventDefault();
+        applyPastedText(clip);
+        resetHiddenInput();
+      }
+    });
+
+    // Toolbar event bindings
+    fontSelect.addEventListener("change", () => applyStyleAttr(0, fontSelect.value));
+    sizeSelect.addEventListener("change", () => {
+      const size = parseInt(sizeSelect.value, 10);
+      if (size >= 6 && size <= 120) {
+        applyStyleAttr(1, size);
+      }
+    });
+
+    boldBtn.addEventListener("click", () => applyStyleAttr(2, !currentStyle[2]));
+    italicBtn.addEventListener("click", () => applyStyleAttr(3, !currentStyle[3]));
+    underlineBtn.addEventListener("click", () => applyStyleAttr(4, !currentStyle[4]));
+
+    alignLeftBtn.addEventListener("click", () => setAlignment("left"));
+    alignCenterBtn.addEventListener("click", () => setAlignment("center"));
+    alignRightBtn.addEventListener("click", () => setAlignment("right"));
+
+    // Dropdown menus (File & Color) clamped inside phone screen edges
+    function closeAllMenus() {
+      fileMenu.classList.remove("open");
+      fileBtn.classList.remove("open");
+      colorMenu.classList.remove("open");
+    }
+
+    function keepMenuInViewport(menu) {
+      menu.style.left = "0px";
+      menu.style.right = "auto";
+      const rect = menu.getBoundingClientRect();
+      if (rect.right > window.innerWidth - 6) {
+        const overflow = rect.right - (window.innerWidth - 6);
+        menu.style.left = `${-overflow}px`;
+      }
+    }
+
+    fileBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !fileMenu.classList.contains("open");
+      closeAllMenus();
+      if (willOpen) {
+        fileMenu.classList.add("open");
+        fileBtn.classList.add("open");
+        keepMenuInViewport(fileMenu);
+      }
+    });
+
+    colorBtnWrap.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !colorMenu.classList.contains("open");
+      closeAllMenus();
+      if (willOpen) {
+        colorMenu.classList.add("open");
+        keepMenuInViewport(colorMenu);
+      }
+    });
+
+    document.addEventListener("click", closeAllMenus);
+
+    // File Menu Actions: New, Open, Save, Save As, Quit
+    function newFile() {
+      saveUndo();
+      content = "";
+      charStyles = [];
+      lineAlignments = ["left"];
+      cursorPos = 0;
+      cursorAffinity = "downstream";
+      selStart = null;
+      touchPillPinned = false;
+      filename = null;
+      document.title = "Python Text Editor - Untitled";
+      updateToolbarUI();
+      focusEditor();
+      resetBlink();
+    }
+
+    function openFile() {
+      fileLoader.value = "";
+      fileLoader.click();
+    }
+
+    fileLoader.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        saveUndo();
+        content = String(reader.result || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+        charStyles = Array.from({ length: content.length }, () => [...currentStyle]);
+        lineAlignments = Array(content.split("\n").length).fill("left");
+        filename = file.name;
+        cursorPos = content.length;
+        cursorAffinity = "downstream";
+        selStart = null;
+        touchPillPinned = false;
+        document.title = "Python Text Editor - " + filename;
+        updateToolbarUI();
+        focusEditor();
+        resetBlink();
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    function downloadTextFile(name) {
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function saveFile() {
+      if (!filename) {
+        saveAs();
+      } else {
+        downloadTextFile(filename);
+      }
+    }
+
+    function saveAs() {
+      const picked = prompt("Save file as:", filename || "untitled.txt");
+      if (picked && picked.trim()) {
+        filename = picked.trim().includes(".") ? picked.trim() : picked.trim() + ".txt";
+        saveFile();
+        document.title = "Python Text Editor - " + filename;
+      }
+    }
+
+    fileMenu.addEventListener("click", (e) => {
+      const action = e.target.getAttribute("data-action");
+      if (!action) return;
+      closeAllMenus();
+      if (action === "new") newFile();
+      else if (action === "open") openFile();
+      else if (action === "save") saveFile();
+      else if (action === "saveas") saveAs();
+      else if (action === "quit") {
+        window.close();
+        newFile();
+      }
+    });
+
+    // Keep editor sized above phone virtual keyboard & dynamically word-wrapped
+    function syncViewportHeight() {
+      if (window.visualViewport) {
+        appEl.style.height = `${window.visualViewport.height}px`;
+        window.scrollTo(0, 0);
+      } else {
+        appEl.style.height = "100%";
+      }
+      redrawEditor(true);
+    }
+
+    window.addEventListener("resize", () => redrawEditor(false));
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncViewportHeight);
+      window.visualViewport.addEventListener("scroll", () => window.scrollTo(0, 0));
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        charWidthCache.clear();
+        fontMetricsCache.clear();
+        redrawEditor(false);
+      });
+    }
+
+    updateToolbarUI();
+    resetHiddenInput();
+    redrawEditor(false);
+  </script>
+</body>
+</html>
